@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Честно хуй его знает да и похуй как-то, надо будет придумать но позже</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #161616; --card: #1e1e1e; --accent: #00c853; --accent1: #00c85394; --err: #ff5252; --err1: #ff52527a; --text: #e0e0e0; }
+        body { 
+            font-family: 'Montserrat', sans-serif; 
+            background: var(--bg); color: var(--text); 
+            margin: 0; 
+            display: flex; 
+            height: 100vh; 
+            overflow: hidden;
+            transition: 0.3s;
+         }
+        
+        /* Sidebar */
+        .sidebar { width: 320px; background: var(--card); border-right: 1px solid #333; display: flex; flex-direction: column; }
+        .sidebar-header { padding: 20px; background: #252525; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
+        
+        .zone-item { padding: 15px; border-bottom: 1px solid #333; transition: 0.3s; }
+        .zone-header { font-weight: bold; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .cam-list { display: flex; flex-direction: column; gap: 5px; }
+        .cam-item { padding: 10px; background: #2a2a2a; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: 0.3s;}
+        .cam-item:hover { background: #353535; }
+        .cam-item.active { border-left: 4px solid var(--accent); background: #333; }
+        .tablo-status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+        .online { background-color: var(--accent); box-shadow: 0 0 5px var(--accent); }
+        .offline { background-color: var(--err); box-shadow: 0 0 5px var(--err); }
+        .h-2 {opacity: 0.8;}
+        .h-2:hover{opacity: 1;}
+        .zone-content {
+            max-height: 1000px; /* Достаточно для контента */
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .zone-item.collapsed .zone-content {
+            max-height: 0;
+        }
+        .zone-header {
+            cursor: pointer;
+            user-select: none;
+        }
+        /* Поворот стрелочки, если захочешь добавить её */
+        .zone-header::before {
+            content: '⯆';
+            margin-left: 8px;
+            margin-right: 8px;
+            display: inline-block;
+            transition: transform 0.3s;
+        }
+        .zone-item.collapsed .zone-header::before {
+            transform: rotate(-90deg);
+        }
+        .zone-header .btn-sec {
+            padding: 4px 8px;
+        }
+        /* Main View */
+        .viewport { flex: 1; display: flex; flex-direction: column; padding: 20px; align-items: center; overflow-y: auto; }
+        .canvas-container { position: relative; background: #000; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.7); line-height: 0; width: 100%; max-width: 1200px; }
+        
+        /* Адаптивный холст */
+        #canvas { 
+            width: 100%; 
+            height: auto; 
+            border-radius: 12px; 
+            max-height: 70vh; 
+            display: block; 
+        }
+
+        /* Controls & Slot List */
+        .bottom-panel { width: 100%; max-width: 1200px; margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .slot-list { background: var(--card); padding: 15px; border-radius: 10px; max-height: 250px; overflow-y: auto; }
+        .slot-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #333; align-items: center; }
+
+        /* Modals */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 100; justify-content: center; align-items: center; }
+        .modal-content { background: var(--card); padding: 30px; border-radius: 15px; width: 400px; border: 1px solid #444; }
+        .modal-content h3 { margin-top: 0; }
+        input { width: 100%; padding: 10px; margin: 10px 0; background: #2a2a2a; border: 1px solid #444; color: white; border-radius: 5px; box-sizing: border-box; }
+        
+        button { cursor: pointer; padding: 8px 16px; border-radius: 6px; border: none; font-weight: bold; transition: 0.3s; }
+        .btn-add { background: var(--accent); color: #000; }
+        .btn-add:hover { background: var(--accent1); }
+        .btn-del { background: var(--err1); color: white; padding: 4px 8px; font-size: 12px; }
+        .btn-del:hover { background: var(--err);}
+        .btn-sec { background: #555; color: white; }
+        .btn-sec:hover { background: #353535; color: white; }
+
+        .stats-badge { background: #111; padding: 3px 8px; border-radius: 12px; font-size: 0.85em; color: var(--accent); }
+
+        .btn-add-sub {
+            background: none; border: 1px dashed #555; color: #888; 
+            font-size: 11px; margin-top: 5px; width: 100%; text-align: left; padding: 5px;
+        }
+        .btn-add-sub:hover { border-color: var(--sec); color: #fff; }
+        .btn-add-cam { background:none; border:1px dashed #555; color:#888; font-size:11px; margin-top:5px;}
+        .btn-add-cam:hover { background: var(--sec); color: #fff; }
+        .btn-add-tablo { background:none; border:1px dashed #555; color:#888; font-size:11px; margin-top:5px;}
+        .btn-add-tablo:hover { background: var(--sec); color: #fff; }
+            </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2 style="margin:0; font-size: 1.2em;">
+                Парковки
+                <span id="totalFreeSpan" style="font-size:0.8em; color:var(--accent); margin-left:8px;">0 своб.</span>
+            </h2>
+            <button class="btn-add" onclick="openModal('modalZone')">+</button>
+        </div>
+        <div id="zoneContainer" style="overflow-y:auto; flex:1;"></div>
+    </div>
+
+    <div class="viewport">
+        <h2 id="viewTitle" style="margin-top:0;">Выберите камеру</h2>
+        <div class="canvas-container" id="canvasBox" style="display:none;">
+            <canvas id="canvas"></canvas>
+            <div id="drawHelper" style="position:absolute; bottom:10px; right:10px; background:rgba(0,0,0,0.7); padding:5px 10px; border-radius:5px; font-size:12px; color:yellow; display:none;">
+                Режим разметки: кликните 4 раза
+            </div>
+        </div>
+
+        <div class="bottom-panel" id="bottomPanel" style="display:none;">
+            <div class="actions">
+                <button class="btn-add" onclick="openModal('modalSlot')">+ Добавить место</button>
+                <p style="font-size: 0.9em; color: #888;">Статус мест обновляется каждые 3 секунды.</p>
+            </div>
+            <div class="slot-list" id="slotList"></div>
+        </div>
+    </div>
+
+    <!-- Модалки -->
+    <div id="modalZone" class="modal">
+        <div class="modal-content">
+            <h3 id="zoneModalTitle">Новая зона</h3>
+            <input type="hidden" id="editingZoneId"> <!-- Сюда пишем ID при редактировании -->
+            <input type="text" id="zoneNameInput" placeholder="Например: Сектор А">
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button class="btn-add" onclick="saveZone()">Сохранить</button>
+                <button class="btn-sec" onclick="closeModals()">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalCam" class="modal">
+        <div class="modal-content" style="width: 450px;">
+            <h3 id="camModalTitle">Настройка камеры</h3>
+            
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <button class="btn-sec" id="btnTypeSimple" onclick="setCamFormType('simple')" style="flex:1">Стандарт</button>
+                <button class="btn-sec" id="btnTypeRaw" onclick="setCamFormType('raw')" style="flex:1">RTSP ссылка</button>
+            </div>
+
+            <input type="hidden" id="targetZoneId">
+            <input type="hidden" id="editingCamId">
+            
+            <input type="text" id="camNameInput" placeholder="Название (напр. Въезд)">
+            <div id="formSimple">
+                <input type="text" id="camIP" placeholder="IP адрес (192.168.1.10)">
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="camLogin" placeholder="Логин" value="admin">
+                    <input type="password" id="camPass" placeholder="Пароль">
+                </div>
+                <input type="text" id="camPort" placeholder="Порт" value="554">
+                <input type="text" id="camPath" placeholder="Путь (stream1, live/ch0...)" value="stream1">
+            </div>
+            <div id="formRaw" style="display: none;">
+                <input type="text" id="camUrlInput" placeholder="rtsp://admin:pass@ip:554/path">
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button class="btn-add" onclick="processCameraSave()">Сохранить</button>
+                <button class="btn-sec" onclick="closeModals()">Отмена</button>
+            </div>
+        </div>
+    </div>
+    <div id="modalSlot" class="modal"><div class="modal-content">
+        <h3>Новое паркоместо</h3>
+        <input type="text" id="slotNameInput" placeholder="Номер места">
+        <div style="display:flex; gap:10px; margin-top:20px;">
+            <button class="btn-add" onclick="confirmSlotCreation()">Далее</button>
+            <button class="btn-sec" onclick="closeModals()">Отмена</button>
+        </div>
+    </div></div>
+
+     <div id="modalRS485" class="modal"><div class="modal-content">
+        <h3>Настройка табло</h3>
+        <input type="hidden" id="rsZoneId">
+        <label>IP адрес (Ethernet):</label>
+        <input type="text" id="rsHost" placeholder="192.168.0.XXX">
+        <label>Порт:</label>
+        <input type="number" id="rsPort" value="5000">
+        <label>ID устройства (адрес):</label>
+        <input type="number" id="rsSlave" value="1">
+        <div style="display: flex; margin-top: 15px; justify-content: space-between;">
+            <div style="display: flex; gap: 10px">
+                <button class="btn-add" onclick="saveRS485()">Сохранить</button>
+                <button class="btn-sec" onclick="closeModals()">Отмена</button>
+            </div>
+            <button class="btn-del" onclick="deleteTablo(document.getElementById('rsZoneId').value)">Удалить</button>
+        </div>
+
+    </div></div>
+
+    <script>
+    let collapsedZones = new Set();
+    function toggleZone(zoneId) {
+        if (collapsedZones.has(zoneId)) {
+            collapsedZones.delete(zoneId);
+        } else {
+            collapsedZones.add(zoneId);
+        }
+        document.getElementById(`zone-${zoneId}`).classList.toggle('collapsed');
+    }
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let activeCamId = null, activeSlotId = null, points = [], savedSlots = [];
+        const img = new Image();
+        let animationId = null;
+        // Фиксируем внутреннее разрешение для четкости отрисовки линий
+        canvas.width = 1920;//1280
+        canvas.height = 1080;//720
+        async function loadUI() {
+            try {
+                const [zRes, sRes] = await Promise.all([fetch('/zones-with-cameras/'), fetch('/stats/')]);
+                const zones = await zRes.json();
+                const stats = await sRes.json();
+                const statsByZoneName = {};
+                if (Array.isArray(stats.zones)) {
+                    stats.zones.forEach(s => { statsByZoneName[s.zone] = s.free; });
+                }
+                const totalSpan = document.getElementById('totalFreeSpan');
+                if (totalSpan && typeof stats.total_all === 'number') {
+                    totalSpan.textContent = `${stats.total_all || 0} своб.`;
+                }
+                const container = document.getElementById('zoneContainer');
+                container.innerHTML = zones.map((z) => 
+                {
+                    const hasTablo = z.rs485_config && z.rs485_config.host;
+                    const zoneStat = stats.zones.find(s => s.zone === z.name);
+                    const isOnline = zoneStat ? zoneStat.tablo_online : false;
+                    const statusClass = isOnline ? 'online' : 'offline';
+                // <span style="cursor:pointer;" onclick="openEditZoneModal(${z.id}, '${z.name}')">
+                    // ${z.name} <span style="font-weight:400;">(редактировать)</span> <span class="stats-badge">${statsByZoneName[z.name] || 0}</span>
+                    // </span>
+                // <button class="btn-del" onclick="deleteZone(${z.id})">×</button>
+                const isCollapsed = collapsedZones.has(z.id);
+                    return `
+                        <div class="zone-item ${isCollapsed ? 'collapsed' : ''}" id="zone-${z.id}">
+                           <div class="zone-header" onclick="toggleZone(${z.id})">
+                                <span style="margin: auto auto auto 0">${z.name} <span class="stats-badge">${statsByZoneName[z.name] || 0}</span></span>
+                                <div onclick="event.stopPropagation()" style="display:flex; gap:5px;"> 
+                                    <button class="btn-sec" onclick="openEditZoneModal(${z.id}, '${z.name}')">⚙️</button>
+                                    <button class="btn-del" onclick="deleteZone(${z.id})">×</button>
+                                </div>
+                            </div>
+                            <div class="zone-content">
+                                <div class="cam-list">
+                                    <span class="sub-section-label">Камеры</span>
+                                    ${z.cameras.map(c => `
+                                        <div class="cam-item ${activeCamId == c.id ? 'active' : ''}" onclick="selectCamera(${c.id}, '${c.name}')">
+                                            <span>📷 ${c.name}</span>
+                                            <div style="display:flex; gap:5px;">
+                                                <button class="btn-sec" style="padding:2px 6px;" onclick="event.stopPropagation(); editCamera(${c.id}, ${z.id})">⚙️</button>
+                                                <button class="btn-del" onclick="event.stopPropagation(); deleteCamera(${c.id})">×</button>
+                                            </div>
+                                        </div>
+                                        `).join('')}
+                                                                    
+                                    <button class="btn-add-cam" onclick="openCamModal(${z.id})">+ Добавить камеру</button>
+                                    <div class="sub-divider"></div>
+                                    <span class="sub-section-label">Информационное табло</span>
+                                    
+                                    ${hasTablo ? `
+                                        <div class="tablo-item cam-item" onclick="openRS485Modal(${z.id})" 
+                                            style="${isOnline ? 'border-left: 4px solid var(--accent);' : 'border-left: 4px solid var(--err);'}">
+                                            <span>
+                                                <span class="tablo-status-dot ${statusClass}"></span>
+                                                IP: ${z.rs485_config.host}
+                                            </span>
+                                            <span style="color:#888; font-size:10px;">Настроить</span>
+                                        </div>
+                                    ` : `
+                                        <button class="btn-add-tablo" onclick="openRS485Modal(${z.id})">🖥 Добавить табло</button>
+                                    `}
+                                </div>
+                            </div>
+                        </div>
+                        `;
+                }).join('');
+            } catch(e) {
+                console.error('loadUI error', e);
+            }
+        }
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModals() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
+        // function openCamModal(zid) { document.getElementById('targetZoneId').value = zid; openModal('modalCam'); }
+        function openCamModal(zid) { 
+            document.getElementById('editingCamId').value = ''; // Сбрасываем ID редактирования
+            document.getElementById('targetZoneId').value = zid; 
+            document.getElementById('camNameInput').value = '';
+            document.getElementById('camUrlInput').value = '';
+            setCamFormType('simple'); // Всегда открываем простую форму при добавлении новой
+            openModal('modalCam'); 
+        }
+        async function openRS485Modal(zid) {
+        document.getElementById('rsZoneId').value = zid;
+        try {
+            const res = await fetch(`/zones/${zid}/rs485-settings`);
+            const data = await res.json();
+            document.getElementById('rsHost').value = data.host || "";
+            document.getElementById('rsPort').value = data.port || 5000;
+            document.getElementById('rsSlave').value = data.slave_id || 1;
+        } catch(e) { console.log("Настроек еще нет"); }
+        openModal('modalRS485');
+    }
+
+    async function saveRS485() {
+        const zid = document.getElementById('rsZoneId').value;
+        const host = document.getElementById('rsHost').value;
+        const port = document.getElementById('rsPort').value;
+        const slave = document.getElementById('rsSlave').value;
+        const formData = new FormData();
+        formData.append('host', host);
+        formData.append('port', port);
+        formData.append('slave_id', slave);
+        const res = await fetch(`/zones/${zid}/rs485-settings`, {
+            method: 'POST',
+            body: formData
+        });
+        if (res.ok) {
+            alert("Настройки сохранены!");
+            closeModals();
+            loadUI(); // Обновляем список, чтобы применились изменения
+        } else {
+            alert("Ошибка при сохранении");
+        }
+    }
+        async function deleteTablo(zid) {
+        if (!confirm("Удалить настройки табло для этой зоны?")) return;
+            try {
+                const res = await fetch(`/zones/${zid}/rs485-settings`, { method: 'DELETE' });
+                if (res.ok) {
+                    closeModals(); // Закрываем модалку, если удаляли из неё
+                    loadUI();      // Обновляем список зон
+                } else {
+                    alert("Ошибка при удалении");
+                }
+            } catch (e) {
+                console.error("Ошибка удаления табло:", e);
+            }
+        }
+        function openEditZoneModal(id, currentName) {
+            document.getElementById('zoneModalTitle').innerText = "Редактировать зону";
+            document.getElementById('editingZoneId').value = id;
+            document.getElementById('zoneNameInput').value = currentName;
+            openModal('modalZone');
+        }
+        async function saveZone() {
+            const id = document.getElementById('editingZoneId').value;
+            const name = document.getElementById('zoneNameInput').value; 
+            if(!name) return;
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `/zones/${id}?name=${encodeURIComponent(name)}` : `/zones/?name=${encodeURIComponent(name)}`;
+            await fetch(url, { method: method });
+            document.getElementById('editingZoneId').value = '';
+            document.getElementById('zoneNameInput').value = '';
+            
+            closeModals();
+            loadUI();
+            // const name = document.getElementById('zoneNameInput').value;
+            // if(name) {
+            //     await fetch(`/zones/?name=${name}`, {method:'POST'});
+            //     document.getElementById('zoneNameInput').value = '';
+            //     closeModals();
+            //     loadUI();
+            // }
+        }
+        function openAddZoneModal() {
+            document.getElementById('zoneModalTitle').innerText = "Новая зона";
+            document.getElementById('editingZoneId').value = '';
+            document.getElementById('zoneNameInput').value = '';
+            openModal('modalZone');
+        }
+        let currentCamFormType = 'simple';
+
+        function setCamFormType(type) {
+            currentCamFormType = type;
+            document.getElementById('formSimple').style.display = type === 'simple' ? 'block' : 'none';
+            document.getElementById('formRaw').style.display = type === 'raw' ? 'block' : 'none';
+            
+            // Подсветка активной кнопки
+            document.getElementById('btnTypeSimple').style.border = type === 'simple' ? '2px solid var(--accent)' : 'none';
+            document.getElementById('btnTypeRaw').style.border = type === 'raw' ? '2px solid var(--accent)' : 'none';
+        }
+
+        // Вызываем при открытии модалки (для редактирования)
+        async function editCamera(camId, zoneId) {
+            const res = await fetch(`/cameras/${camId}`); // Предполагаем, что есть такой эндпоинт
+            const cam = await res.json();
+            
+            document.getElementById('editingCamId').value = camId;
+            document.getElementById('targetZoneId').value = zoneId;
+            document.getElementById('camNameInput').value = cam.name;
+            document.getElementById('camUrlInput').value = cam.rtsp_url;
+            
+            setCamFormType('raw'); // По умолчанию открываем как ссылку при редактировании
+            openModal('modalCam');
+        }
+
+        async function processCameraSave() {
+            const zid = document.getElementById('targetZoneId').value;
+            const name = document.getElementById('camNameInput').value;
+            const editingId = document.getElementById('editingCamId').value;
+            let finalUrl = "";
+
+            if (currentCamFormType === 'simple') {
+                const ip = document.getElementById('camIP').value;
+                const log = document.getElementById('camLogin').value;
+                const pass = document.getElementById('camPass').value;
+                const port = document.getElementById('camPort').value;
+                const path = document.getElementById('camPath').value;
+                finalUrl = `rtsp://${log}:${pass}@${ip}:${port}/${path}`;
+            } else {
+                finalUrl = document.getElementById('camUrlInput').value;
+            }
+
+            if (!name || !finalUrl) return alert("Заполните поля");
+
+            const method = editingId ? 'PUT' : 'POST';
+            const apiUrl = editingId ? `/cameras/${editingId}` : `/zones/${zid}/cameras`;
+            
+            await fetch(`${apiUrl}?name=${encodeURIComponent(name)}&rtsp_url=${encodeURIComponent(finalUrl)}`, { method });
+            
+            closeModals();
+            loadUI();
+        }
+        function selectCamera(id, name) {
+            activeCamId = id;
+            document.getElementById('viewTitle').innerText = name;
+            document.getElementById('canvasBox').style.display = 'block';
+            document.getElementById('bottomPanel').style.display = 'grid';
+            img.src = `/cameras/${id}/video`;
+            updateSlots();
+            loadUI();
+        }
+        async function updateSlots() {
+            if(!activeCamId) return;
+            const res = await fetch(`/cameras/${activeCamId}/slots`);
+            savedSlots = await res.json();
+            const list = document.getElementById('slotList');
+            list.innerHTML = `<h4>Размеченные места:</h4>` + savedSlots.map(s => `
+                <div class="slot-row">
+                    <span style="color:${s.is_occupied ? '#ff5252':'#00c853'}">● Место № ${s.slot_number}</span>
+                    <div>
+                        <button class="btn-sec" style="font-size:10px;" onclick="reDrawSlot(${s.id})">Перерисовать</button>
+                        <button class="btn-del" onclick="deleteSlot(${s.id})">Удалить</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        async function confirmSlotCreation() {
+            const num = document.getElementById('slotNameInput').value;
+            if(!num) return;
+            const res = await fetch(`/cameras/${activeCamId}/create-slot?slot_number=${num}`, {method:'POST'});
+            const data = await res.json();
+            document.getElementById('slotNameInput').value = '';
+            reDrawSlot(data.id);
+            closeModals();
+        }
+        function reDrawSlot(sid) {
+            activeSlotId = sid;
+            points = [];
+            document.getElementById('drawHelper').style.display = 'block';
+        }
+        async function deleteSlot(sid) { if(confirm("Удалить?")) { await fetch(`/slots/${sid}`, {method:'DELETE'}); updateSlots(); } }
+        async function deleteCamera(id) { if(confirm("Удалить камеру?")) { await fetch(`/cameras/${id}`, {method:'DELETE'}); loadUI(); } }
+        async function deleteZone(id) { if(confirm("Удалить зону?")) { await fetch(`/zones/${id}`, {method:'DELETE'}); loadUI(); } }
+        function draw() {
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            // Уже сохраненные места
+            savedSlots.forEach(s => {
+                if(!s.coordinates) return;
+                ctx.strokeStyle = s.is_occupied ? "#ff5252" : "#00c853";
+                ctx.lineWidth = 4; ctx.beginPath();
+                s.coordinates.forEach((p, i) => {
+                    const x = p[0] * canvas.width;
+                    const y = p[1] * canvas.height;
+                    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                });
+                ctx.closePath(); ctx.stroke();
+                if (s.coordinates && s.coordinates.length > 0) {
+                const firstPoint = s.coordinates[0];
+                const x = firstPoint[0] * canvas.width;
+                const y = firstPoint[1] * canvas.height;
+
+                ctx.font = "bold 24px Montserrat"; // Крупный шрифт
+                ctx.fillStyle = "white";
+                ctx.textAlign = "center";
+                
+                // Рисуем небольшую тень/обводку для читаемости на любом фоне
+                ctx.shadowColor = "black";
+                ctx.shadowBlur = 8;
+                ctx.fillText(`№${s.slot_number}`, x, y - 10); 
+                ctx.shadowBlur = 0; // Сбрасываем тень
+        }
+            });
+            // Текущее рисуемое место (точки в реальном времени)
+            if(points.length > 0) {
+                ctx.strokeStyle = "yellow"; ctx.lineWidth = 2; ctx.beginPath();
+                points.forEach((p, i) => {
+                    const x = p[0] * canvas.width;
+                    const y = p[1] * canvas.height;
+                    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+                // Маркеры точек
+                ctx.fillStyle = "yellow";
+                points.forEach((p) => {
+                    const x = p[0] * canvas.width;
+                    const y = p[1] * canvas.height;
+                    ctx.beginPath();
+                    ctx.arc(x, y, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+            animationId = requestAnimationFrame(draw);
+        }
+        canvas.addEventListener('click', async (e) => {
+            if(!activeSlotId) return;
+            const rect = canvas.getBoundingClientRect();
+            // Сохраняем в процентах (0.0 - 1.0)
+            const x = (e.clientX - rect.left) / rect.width;
+            const y = (e.clientY - rect.top) / rect.height;
+            points.push([x, y]);
+            if(points.length === 4) {
+                const slotId = activeSlotId;
+                // Мгновенно подставляем координаты в локальный список,
+                // чтобы место отрисовалось без ожидания ответа сервера
+                const slot = savedSlots.find(s => s.id === slotId);
+                if (slot) {
+                    slot.coordinates = [...points];
+                }
+                activeSlotId = null;
+                points = [];
+                document.getElementById('drawHelper').style.display = 'none';
+                try {
+                    await fetch(`/slots/${slotId}/set-coordinates`, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(slot ? slot.coordinates : [])
+                    });
+                    updateSlots();
+                } catch (err) {
+                    console.error('set-coordinates error', err);
+                }
+            }
+        });
+        window.onload = () => { loadUI(); setInterval(updateSlots, 3000); setInterval(loadUI, 10000); };
+        img.onload = () => {
+            if (animationId) cancelAnimationFrame(animationId);
+            draw();
+        };
+    </script>
+</body>
+</html>
